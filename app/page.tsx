@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Chess } from "chess.js";
 
 type TakimTipi = "gs" | "fb" | "bjk";
+
+const dosyalar = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
 export default function BotOyunuPage() {
   const [oyun, setOyun] = useState<Chess | null>(null);
@@ -22,8 +24,7 @@ export default function BotOyunuPage() {
   const [bulmacaPuani, setBulmacaPuani] = useState(0);
   const [bulmacaMesaji, setBulmacaMesaji] = useState("Günün taktiğini çöz, ekstra kulüp puanını kap! 🧩");
 
-  const [muzikCaliyor, setMuzikCaliyor] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [muzikAcik, setMuzikAcik] = useState(false);
 
   useEffect(() => {
     const yeniOyun = new Chess();
@@ -34,33 +35,7 @@ export default function BotOyunuPage() {
       const kayitliPuan = localStorage.getItem("kulupBulmacaPuani");
       if (kayitliPuan) setBulmacaPuani(Number(kayitliPuan));
     } catch {}
-
-    // Manifest - Toz Pembe / Ritmik Müzik Akış Kaynağı
-    audioRef.current = new Audio("https://youtu.be/0pg0raFMNIU?list=RD0pg0raFMNIU"); 
-    if (audioRef.current) {
-      audioRef.current.loop = true;
-      audioRef.current.volume = 0.5;
-    }
-
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-    };
   }, []);
-
-  function muzikKontrol() {
-    if (!audioRef.current) return;
-    if (muzikCaliyor) {
-      audioRef.current.pause();
-      setMuzikCaliyor(false);
-      botuKonustur("Müzik durduruldu.");
-    } else {
-      audioRef.current.play().catch(() => {});
-      setMuzikCaliyor(true);
-      botuKonustur("Manifest - Toz Pembe çalıyor, keyifli oyunlar! 🎵💖");
-    }
-  }
 
   function botuKonustur(metin: string) {
     setBotMesaji(metin);
@@ -87,7 +62,7 @@ export default function BotOyunuPage() {
     } else {
       try {
         const hamleObj = oyun.moves({ square: secilenKare as any, verbose: true }).find((h) => h.to === kareAdi);
-        
+
         const hamle = oyun.move({
           from: secilenKare,
           to: kareAdi,
@@ -194,7 +169,7 @@ export default function BotOyunuPage() {
     };
 
     const sembol = klasikSemboller[kod] || "";
-    
+
     let renkKodu = "#1e293b";
     if (aktifTakim === "gs") {
       renkKodu = isWhite ? "#fbbf24" : "#dc2626";
@@ -218,7 +193,6 @@ export default function BotOyunuPage() {
   }
 
   const tahtaMatris = fenToBoard(fen);
-  const dosyalar = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
   return (
     <div
@@ -242,21 +216,20 @@ export default function BotOyunuPage() {
         Arkaplanda "Manifest - Toz Pembe" eşliğinde keyifli satranç maçı yapın!
       </p>
 
-      {/* MANİFEST - TOZ PEMBE MÜZİK ÇALAR KONTROLÜ */}
       <div style={{ backgroundColor: "#fdf2f8", border: "2px solid #fbcfe8", borderRadius: "14px", padding: "10px 16px", marginBottom: "14px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <span style={{ fontSize: "22px" }}>🎧</span>
           <div style={{ textAlign: "left" }}>
             <div style={{ fontSize: "11px", fontWeight: "950", color: "#9d174d" }}>MANİFEST - TOZ PEMBE</div>
-            <div style={{ fontSize: "10px", color: "#be185d", fontWeight: "bold" }}>{muzikCaliyor ? "🎵 Çalıyor..." : "Müzik Durduruldu"}</div>
+            <div style={{ fontSize: "10px", color: "#be185d", fontWeight: "bold" }}>{muzikAcik ? "🎵 Şarkı Oynatılıyor" : "Müzik Kapalı"}</div>
           </div>
         </div>
         <button
           type="button"
-          onClick={muzikKontrol}
+          onClick={() => setMuzikAcik(!muzikAcik)}
           style={{
             padding: "8px 14px",
-            backgroundColor: muzikCaliyor ? "#dc2626" : "#db2777",
+            backgroundColor: muzikAcik ? "#dc2626" : "#db2777",
             color: "#ffffff",
             borderRadius: "10px",
             border: "none",
@@ -265,11 +238,23 @@ export default function BotOyunuPage() {
             cursor: "pointer",
           }}
         >
-          {muzikCaliyor ? "⏹️ Müziği Durdur" : "▶️ Şarkıyı Başlat"}
+          {muzikAcik ? "⏹️ Müziği Kapat" : "▶️ Şarkıyı Aç"}
         </button>
       </div>
 
-      {/* ANA SEKME DEĞİŞTİRME */}
+      {muzikAcik && (
+        <div style={{ marginBottom: "14px", borderRadius: "12px", overflow: "hidden", border: "2px solid #fbcfe8" }}>
+          <iframe
+            width="100%"
+            height="110"
+            src="https://www.youtube.com/embed/h1Zn0aHceVM?autoplay=1"
+            title="Manifest - Toz Pembe"
+            style={{ border: "none" }}
+            allow="autoplay"
+          />
+        </div>
+      )}
+
       <div style={{ display: "flex", justifyContent: "center", gap: "10px", marginBottom: "16px" }}>
         <button
           type="button"
@@ -311,81 +296,4 @@ export default function BotOyunuPage() {
             <div>
               <div style={{ fontSize: "10px", fontWeight: "950", color: "#db2777", marginBottom: "4px" }}>⭐ SENİN TAKIMIN</div>
               <div style={{ display: "flex", gap: "4px" }}>
-                <button type="button" onClick={() => setBenimTakimim("gs")} style={{ padding: "4px 8px", backgroundColor: benimTakimim === "gs" ? "#991b1b" : "#e2e8f0", color: benimTakimim === "gs" ? "#fff" : "#333", borderRadius: "6px", border: "none", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>Galatasaray</button>
-                <button type="button" onClick={() => setBenimTakimim("fb")} style={{ padding: "4px 8px", backgroundColor: benimTakimim === "fb" ? "#1e3a8a" : "#e2e8f0", color: benimTakimim === "fb" ? "#fff" : "#333", borderRadius: "6px", border: "none", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>Fenerbahçe</button>
-                <button type="button" onClick={() => setBenimTakimim("bjk")} style={{ padding: "4px 8px", backgroundColor: benimTakimim === "bjk" ? "#18181b" : "#e2e8f0", color: benimTakimim === "bjk" ? "#fff" : "#333", borderRadius: "6px", border: "none", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>Beşiktaş</button>
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontSize: "10px", fontWeight: "950", color: "#b91c1c", marginBottom: "4px" }}>🛡️ RAKİP TAKIM</div>
-              <div style={{ display: "flex", gap: "4px" }}>
-                <button type="button" onClick={() => setRakipTakim("gs")} style={{ padding: "4px 8px", backgroundColor: rakipTakim === "gs" ? "#991b1b" : "#e2e8f0", color: rakipTakim === "gs" ? "#fff" : "#333", borderRadius: "6px", border: "none", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>Galatasaray</button>
-                <button type="button" onClick={() => setRakipTakim("fb")} style={{ padding: "4px 8px", backgroundColor: rakipTakim === "fb" ? "#1e3a8a" : "#e2e8f0", color: rakipTakim === "fb" ? "#fff" : "#333", borderRadius: "6px", border: "none", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>Fenerbahçe</button>
-                <button type="button" onClick={() => setRakipTakim("bjk")} style={{ padding: "4px 8px", backgroundColor: rakipTakim === "bjk" ? "#18181b" : "#e2e8f0", color: rakipTakim === "bjk" ? "#fff" : "#333", borderRadius: "6px", border: "none", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>Beşiktaş</button>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "center", gap: "6px", marginBottom: "12px" }}>
-            <button type="button" onClick={() => { setZorluk("kolay"); botuKonustur("Kolay mod aktif!"); }} style={{ padding: "5px 10px", backgroundColor: zorluk === "kolay" ? "#22c55e" : "#f1f5f9", color: zorluk === "kolay" ? "#fff" : "#333", borderRadius: "6px", border: "none", fontWeight: "bold", fontSize: "11px", cursor: "pointer" }}>🟢 Kolay</button>
-            <button type="button" onClick={() => { setZorluk("orta"); botuKonustur("Orta mod aktif!"); }} style={{ padding: "5px 10px", backgroundColor: zorluk === "orta" ? "#f59e0b" : "#f1f5f9", color: zorluk === "orta" ? "#fff" : "#333", borderRadius: "6px", border: "none", fontWeight: "bold", fontSize: "11px", cursor: "pointer" }}>🟡 Orta</button>
-            <button type="button" onClick={() => { setZorluk("zor"); botuKonustur("Zor mod aktif!"); }} style={{ padding: "5px 10px", backgroundColor: zorluk === "zor" ? "#ef4444" : "#f1f5f9", color: zorluk === "zor" ? "#fff" : "#333", borderRadius: "6px", border: "none", fontWeight: "bold", fontSize: "11px", cursor: "pointer" }}>🔴 Zor</button>
-          </div>
-
-          <div style={{ backgroundColor: "#fdf2f8", border: "2px solid #fbcfe8", borderRadius: "12px", padding: "10px", marginBottom: "10px", display: "flex", alignItems: "center", gap: "10px", textAlign: "left" }}>
-            <span style={{ fontSize: "24px" }}>🎙️</span>
-            <div>
-              <div style={{ fontSize: "9px", fontWeight: "900", color: "#9d174d" }}>ANTRENÖR KOÇ:</div>
-              <p style={{ fontSize: "11px", fontWeight: "bold", color: "#831843", margin: 0 }}>"{botMesaji}"</p>
-            </div>
-          </div>
-
-          <div style={{ fontSize: "12px", fontWeight: "900", color: "#db2777", marginBottom: "8px" }}>{oyunDurumu}</div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(8, 1fr)",
-              gridTemplateRows: "repeat(8, 1fr)",
-              width: "370px",
-              height: "370px",
-              margin: "0 auto 16px auto",
-              border: "4px solid #db2777",
-              borderRadius: "6px",
-              boxShadow: "0 10px 25px rgba(0,0,0,0.25)",
-            }}
-          >
-            {tahtaMatris.map((satir, r) =>
-              satir.map((tas, c) => {
-                const dosyaHarfi = dosyalar[c];
-                const siraSayisi = 8 - r;
-                const kareAdi = `${dosyaHarfi}${siraSayisi}`;
-
-                const beyazKare = (r + c) % 2 === 0;
-                const secili = secilenKare === kareAdi;
-                const hedefteMi = imkanliKareler.includes(kareAdi);
-
-                let arkaplan = renkSec(beyazKare);
-                if (secili) arkaplan = "#fde047";
-                else if (hedefteMi) arkaplan = beyazKare ? "#fbcfe8" : "#ec4899";
-
-                return (
-                  <div
-                    key={kareAdi}
-                    onClick={() => handleKareTikla(kareAdi)}
-                    style={{
-                      backgroundColor: arkaplan,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      position: "relative",
-                      userSelect: "none",
-                      width: "100%",
-                      height: "100%",
-                    }}
-                  >
-                    {hedefteMi && tas === "." && (
-                      <div
-                        style={{
+                <button type="button" onClick={() => setBenimTakimim("gs")} style={{ padding: "4px 8px", backgroundColor: benimTakimim === "
